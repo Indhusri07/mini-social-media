@@ -1,0 +1,26 @@
+{% extends 'social/base.html' %}
+{% block content %}
+{% if info.photo %}
+  <img src="{{ info.photo.url }}" width="120">
+{% endif %}
+<h2>{{ person.username }}</h2>
+<p>{{ info.bio }}</p>
+<p>
+  <b>{{ posts.count }}</b> posts |
+  <b>{{ person.followers.count }}</b> followers |
+  <b>{{ person.following.count }}</b> following
+</p>
+{% if person == user %}
+  <a href="{% url 'edit_profile' %}">Edit profile</a>
+{% endif %}
+<hr>
+{% for post in posts %}
+  <p>{{ post.content }}</p>
+  {% if post.image %}
+    <img src="{{ post.image.url }}" width="300">
+  {% endif %}
+  <hr>
+{% empty %}
+  <p>Innum post illa.</p>
+{% endfor %}
+{% endblock %}

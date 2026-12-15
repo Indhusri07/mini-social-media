@@ -1,0 +1,74 @@
+{% extends 'social/base.html' %}
+{% block content %}
+<h2>Welcome {{ user.username }}!</h2>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button>Post</button>
+</form>
+<hr>
+
+{% for post in posts %}
+  <div>
+    <a href="{% url 'profile' post.author.username %}"><b>{{ post.author.username }}</b></a>
+    {% if post.author != user %}
+      <button class="follow-btn" data-user="{{ post.author.id }}" data-url="{% url 'toggle_follow' post.author.id %}">
+        {% if post.author.id in following_ids %}Unfollow{% else %}Follow{% endif %}
+      </button>
+    {% endif %}
+    <small>{{ post.created_at|timesince }} ago</small>
+    <p>{{ post.content }}</p>
+    {% if post.image %}
+      <img src="{{ post.image.url }}" width="300">
+    {% endif %}
+
+    <p>
+      <button class="like-btn" data-url="{% url 'toggle_like' post.id %}">
+        {% if post.id in liked_ids %}❤️{% else %}🤍{% endif %}
+      </button>
+      <span>{{ post.likes.count }}</span> likes
+    </p>
+
+    <h4>Comments</h4>
+    {% for c in post.comments.all %}
+      <p><b>{{ c.author.username }}:</b> {{ c.text }}</p>
+    {% endfor %}
+
+    <form method="post" action="{% url 'add_comment' post.id %}">
+      {% csrf_token %}
+      <input name="text" placeholder="Comment below" maxlength="300" required>
+      <button>Comment</button>
+    </form>
+  </div>
+  <hr>
+{% empty %}
+  <p>Innum post illa.</p>
+{% endfor %}
+
+<script>
+const token = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+async function send(url) {
+  const res = await fetch(url, { method: 'POST', headers: { 'X-CSRFToken': token } });
+  return res.json();
+}
+
+document.querySelectorAll('.like-btn').forEach(btn => {
+  btn.onclick = async () => {
+    const data = await send(btn.dataset.url);
+    btn.textContent = data.liked ? '❤️' : '🤍';
+    btn.nextElementSibling.textContent = data.count;
+  };
+});
+
+document.querySelectorAll('.follow-btn').forEach(btn => {
+  btn.onclick = async () => {
+    const data = await send(btn.dataset.url);
+    document.querySelectorAll(`.follow-btn[data-user="${btn.dataset.user}"]`).forEach(b => {
+      b.textContent = data.following ? 'Unfollow' : 'Follow';
+    });
+  };
+});
+</script>
+{% endblock %}
